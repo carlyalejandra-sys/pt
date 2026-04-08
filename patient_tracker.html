@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #eeece8;
+    --bg-success: #eaf3de;
+    --bg-warning: #faeeda;
+    --bg-danger: #fcebeb;
+    --bg-info: #e6f1fb;
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-tertiary: #9b9b9b;
+    --text-success: #3b6d11;
+    --text-warning: #854f0b;
+    --text-danger: #a32d2d;
+    --text-info: #185fa5;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --purple-bg: #EEEDFE;
+    --purple-text: #3C3489;
+    --purple-border: #534AB7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1e;
+      --bg-secondary: #2a2a2a;
+      --bg-tertiary: #333333;
+      --bg-success: #173404;
+      --bg-warning: #412402;
+      --bg-danger: #501313;
+      --bg-info: #042c53;
+      --text-primary: #f0f0f0;
+      --text-secondary: #aaaaaa;
+      --text-tertiary: #777777;
+      --text-success: #97C459;
+      --text-warning: #EF9F27;
+      --text-danger: #F09595;
+      --text-info: #85B7EB;
+      --border: rgba(255,255,255,0.12);
+      --border-md: rgba(255,255,255,0.22);
+      --purple-bg: #26215C;
+      --purple-text: #AFA9EC;
+      --purple-border: #7F77DD;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  .app-shell {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg-primary); border-radius: var(--radius-md); padding: .9rem; text-align: center; border: 0.5px solid var(--border); }
+  .stat-num { font-size: 24px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+  .main-tabs { display: flex; gap: 4px; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; }
+  .tab { padding: 8px 16px; font-size: 14px; cursor: pointer; border: none; background: none; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--text-primary); border-bottom: 2px solid var(--text-primary); font-weight: 500; }
+
+  .search-bar { width: 100%; padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; margin-bottom: 1rem; }
+  .search-bar:focus { outline: none; border-color: var(--border-md); }
+
+  .card { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 12px; cursor: pointer; transition: border-color .15s; }
+  .card:hover { border-color: var(--border-md); }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .patient-name { font-size: 15px; font-weight: 500; }
+  .patient-sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .inline-badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .divider { height: 0.5px; background: var(--border); margin: 8px 0; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--radius-md); font-weight: 500; }
+  .badge-success { background: var(--bg-success); color: var(--text-success); }
+  .badge-warning { background: var(--bg-warning); color: var(--text-warning); }
+  .badge-danger  { background: var(--bg-danger);  color: var(--text-danger);  }
+  .badge-info    { background: var(--bg-info);    color: var(--text-info);    }
+  .badge-neutral { background: var(--bg-secondary); color: var(--text-secondary); }
+  .badge-purple  { background: var(--purple-bg);  color: var(--purple-text);  }
+
+  .btn { padding: 7px 14px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: none; color: var(--text-primary); font-size: 13px; cursor: pointer; }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn-primary { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+  .btn-primary:hover { opacity: .85; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { border-color: var(--text-danger); color: var(--text-danger); }
+  .btn-danger:hover { background: var(--bg-danger); }
+
+  .empty { text-align: center; color: var(--text-secondary); padding: 3rem; font-size: 14px; }
+
+  .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 8px; margin-top: 10px; }
+  .task-item { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 8px 10px; }
+  .task-label { color: var(--text-secondary); font-size: 11px; margin-bottom: 2px; }
+  .task-value { font-weight: 500; font-size: 13px; }
+
+  .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+  .tx-table th { font-size: 11px; font-weight: 500; color: var(--text-secondary); text-align: left; padding: 6px 8px; border-bottom: 0.5px solid var(--border); }
+  .tx-table td { padding: 7px 8px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  .tx-table tr:last-child td { border-bottom: none; }
+  .tx-status-pending { color: var(--text-warning); }
+  .tx-status-completed { color: var(--text-success); }
+  .tx-status-planned { color: var(--text-secondary); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 1.5rem; width: min(620px,100%); margin-bottom: 24px; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .modal-header h2 { font-size: 17px; font-weight: 500; }
+  .modal-tabs { display: flex; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .modal-tab { padding: 7px 13px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .modal-tab.active { color: var(--text-primary); border-bottom: 2px solid var(--text-primary); font-weight: 500; }
+  .modal-section { display: none; }
+  .modal-section.active { display: block; }
+  .modal-actions { display: flex; gap: 8px; justify-content: space-between; margin-top: 1.25rem; align-items: center; }
+
+  .section-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; margin-top: 14px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 7px 10px; border: 0.5px solid var(--border); border-radius: var(--radius-md);
+    background: var(--bg-primary); color: var(--text-primary); font-size: 13px; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--border-md); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .ptype-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 4px; }
+  .ptype-card { border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px; cursor: pointer; }
+  .ptype-card:hover { border-color: var(--border-md); background: var(--bg-secondary); }
+  .ptype-card.selected { border: 2px solid var(--purple-border); background: var(--purple-bg); }
+  .ptype-num { font-size: 14px; font-weight: 600; color: var(--purple-border); margin-bottom: 3px; }
+  .ptype-name { font-size: 11px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+  .ptype-desc { font-size: 10px; color: var(--text-secondary); line-height: 1.4; }
+  .ptype-card.selected .ptype-num, .ptype-card.selected .ptype-name { color: var(--purple-text); }
+
+  .tx-add-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 6px; align-items: end; margin-top: 8px; }
+  .tx-add-row input, .tx-add-row select { padding: 6px 8px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: 12px; width: 100%; font-family: inherit; }
+
+  .summary-box { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; margin-top: 14px; }
+  .summary-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 0.5px solid var(--border); }
+  .summary-row:last-child { border-bottom: none; font-weight: 500; }
+
+  .balance-box { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .balance-amount { font-size: 20px; font-weight: 600; }
+  .balance-danger { color: var(--text-danger); }
+  .balance-success { color: var(--text-success); }
+
+  .std-tasks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .std-tasks-grid label { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+
+  .custom-task-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .custom-task-row { display: flex; align-items: center; gap: 8px; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 7px 10px; font-size: 13px; }
+  .custom-task-row input[type=checkbox] { flex-shrink: 0; }
+  .custom-task-text { flex: 1; }
+  .custom-task-text.done { text-decoration: line-through; color: var(--text-secondary); }
+  .custom-task-remove { background: none; border: none; cursor: pointer; color: var(--text-secondary); font-size: 14px; padding: 0 2px; }
+  .custom-task-remove:hover { color: var(--text-danger); }
+  .custom-task-add { display: flex; gap: 6px; margin-top: 8px; }
+  .custom-task-add input { flex: 1; padding: 7px 10px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: 13px; font-family: inherit; }
+  .custom-task-add input:focus { outline: none; border-color: var(--border-md); }
+
+  .no-custom { font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
+
+  @media (max-width: 520px) {
+    .ptype-grid { grid-template-columns: 1fr 1fr; }
+    .tx-add-row { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+
+  /* PASSWORD SCREEN */
+  .lock-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: var(--bg-tertiary);
+  }
+  .lock-card {
+    background: var(--bg-primary); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 2.5rem 2rem;
+    width: min(360px, 92vw); text-align: center;
+  }
+  .lock-icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--bg-secondary); border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem; font-size: 22px;
+  }
+  .lock-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .lock-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.5rem; }
+  .lock-input {
+    width: 100%; padding: 10px 14px; border: 0.5px solid var(--border);
+    border-radius: var(--radius-md); background: var(--bg-primary);
+    color: var(--text-primary); font-size: 15px; font-family: inherit;
+    text-align: center; letter-spacing: 2px; margin-bottom: 10px;
+  }
+  .lock-input:focus { outline: none; border-color: var(--border-md); }
+  .lock-btn {
+    width: 100%; padding: 10px; border: none; border-radius: var(--radius-md);
+    background: var(--text-primary); color: var(--bg-primary);
+    font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit;
+  }
+  .lock-btn:hover { opacity: .85; }
+  .lock-error {
+    font-size: 12px; color: var(--text-danger); margin-top: 8px;
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+
+<!-- PASSWORD SCREEN -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <div class="lock-title">Patient Tracker</div>
+    <div class="lock-sub">Enter your password to continue</div>
+    <input class="lock-input" type="password" id="lockInput" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-btn" onclick="checkPassword()">Unlock</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+</div>
+
+<div id="appWrapper" style="display:none">
+<div class="app-shell">
+  <div class="header">
+    <h1>Patient Tracker</h1>
+    <button class="btn btn-primary" onclick="openAdd()">+ Add patient</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="main-tabs">
+    <button class="tab active" onclick="switchTab('patients',this)">Patients</button>
+    <button class="tab" onclick="switchTab('tasks',this)">Pending tasks</button>
+    <button class="tab" onclick="switchTab('labs',this)">Lab work</button>
+    <button class="tab" onclick="switchTab('txplans',this)">Tx plans</button>
+  </div>
+  <input class="search-bar" id="searchBox" placeholder="Search by name or chart #..." oninput="render()">
+  <div id="mainContent"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="patientModal">
+<div class="modal">
+  <div class="modal-header">
+    <h2 id="modalTitle"></h2>
+    <button class="btn btn-sm" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-tabs">
+    <button class="modal-tab active" onclick="switchMTab('info',this)">Info</button>
+    <button class="modal-tab" onclick="switchMTab('tasks',this)">Tasks</button>
+    <button class="modal-tab" onclick="switchMTab('labs',this)">Lab work</button>
+    <button class="modal-tab" onclick="switchMTab('txplan',this)">Tx plan</button>
+    <button class="modal-tab" onclick="switchMTab('balance',this)">Balance</button>
+  </div>
+
+  <!-- INFO -->
+  <div class="modal-section active" id="ms_info">
+    <div class="form-row">
+      <div class="form-group"><label>First name</label><input id="f_firstName" placeholder="Maria"></div>
+      <div class="form-group"><label>Last name</label><input id="f_lastName" placeholder="Lopez"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Date of birth</label><input type="date" id="f_dob"></div>
+      <div class="form-group"><label>Chart # / ID</label><input id="f_chartId" placeholder="A-10234"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Appointments remaining</label><input type="number" id="f_apptLeft" min="0" value="0"></div>
+      <div class="form-group"><label>Next appointment</label><input type="date" id="f_nextAppt"></div>
+    </div>
+    <div class="section-title">Comprehensive patient treatment plan type</div>
+    <div class="ptype-grid" id="ptypeGrid"></div>
+    <div class="form-group" style="margin-top:14px"><label>General notes</label><textarea id="f_notes" rows="2" style="resize:vertical" placeholder="Any additional notes..."></textarea></div>
+  </div>
+
+  <!-- TASKS -->
+  <div class="modal-section" id="ms_tasks">
+    <div class="section-title" style="margin-top:4px">Clinic tasks</div>
+    <div class="std-tasks-grid">
+      <label><input type="checkbox" id="t_preauth"> Preauthorization</label>
+      <label><input type="checkbox" id="t_labs"> Lab work needed</label>
+      <label><input type="checkbox" id="t_progress"> Progress note</label>
+      <label><input type="checkbox" id="t_axium"> Axium org.</label>
+      <label><input type="checkbox" id="t_referral"> Referral</label>
+      <label><input type="checkbox" id="t_insurance"> Insurance update</label>
+      <label><input type="checkbox" id="t_consent"> Consent form</label>
+      <label><input type="checkbox" id="t_xrays"> X-rays pending</label>
+    </div>
+    <hr style="border:none;border-top:0.5px solid var(--border);margin:16px 0 0">
+    <div class="section-title">Custom tasks</div>
+    <div class="custom-task-list" id="customTaskList"></div>
+    <div class="custom-task-add">
+      <input id="customTaskInput" placeholder="Add a custom task..." onkeydown="if(event.key==='Enter')addCustomTask()">
+      <button class="btn btn-sm btn-primary" onclick="addCustomTask()">Add</button>
+    </div>
+  </div>
+
+  <!-- LABS -->
+  <div class="modal-section" id="ms_labs">
+    <div class="section-title" style="margin-top:4px">Laboratory</div>
+    <div class="form-row">
+      <div class="form-group"><label>Lab sent to</label>
+        <select id="f_labName">
+          <option value="">-- select lab --</option>
+          <option>EZCAD</option>
+          <option>Avila Dental</option>
+          <option>Revolution</option>
+          <option>Aconcagua</option>
+          <option>Quest Diagnostics</option>
+          <option>LabCorp</option>
+          <option>BioReference</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Date sent</label><input type="date" id="f_labDate"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Type of work</label><input id="f_labType" placeholder="Crown, bridge, veneer..."></div>
+      <div class="form-group"><label>Status</label>
+        <select id="f_labStatus">
+          <option value="">-- none --</option>
+          <option value="pending">Pending</option>
+          <option value="received">Received</option>
+          <option value="reviewed">Reviewed</option>
+          <option value="action_needed">Action needed</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Expected return date</label><input type="date" id="f_labReturn"></div>
+    <div class="form-group"><label>Lab notes</label><textarea id="f_labNotes" rows="2" style="resize:vertical" placeholder="Shade, material, instructions..."></textarea></div>
+  </div>
+
+  <!-- TX PLAN -->
+  <div class="modal-section" id="ms_txplan">
+    <div class="section-title" style="margin-top:4px">Treatment plan</div>
+    <table class="tx-table">
+      <thead><tr><th>Procedure</th><th>Tooth</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+      <tbody id="txBody"></tbody>
+    </table>
+    <div class="tx-add-row">
+      <input id="tx_proc" placeholder="Procedure / code">
+      <input id="tx_tooth" placeholder="Tooth #">
+      <input id="tx_fee" type="number" placeholder="Fee $" min="0">
+      <select id="tx_status">
+        <option value="planned">Planned</option>
+        <option value="pending">In progress</option>
+        <option value="completed">Completed</option>
+      </select>
+      <button class="btn btn-sm btn-primary" onclick="addTxItem()">Add</button>
+    </div>
+    <div class="summary-box">
+      <div class="summary-row"><span>Total treatment fee</span><span id="tx_total">$0.00</span></div>
+      <div class="summary-row"><span>Completed</span><span id="tx_done">0</span></div>
+      <div class="summary-row"><span>Remaining</span><span id="tx_remaining">0</span></div>
+    </div>
+  </div>
+
+  <!-- BALANCE -->
+  <div class="modal-section" id="ms_balance">
+    <div class="section-title" style="margin-top:4px">Account balance</div>
+    <div class="form-row">
+      <div class="form-group"><label>Current balance ($)</label><input type="number" id="f_balance" placeholder="0.00" step="0.01" oninput="updateBalancePreview()"></div>
+      <div class="form-group"><label>Balance type</label>
+        <select id="f_balanceType" onchange="updateBalancePreview()">
+          <option value="owes">Patient owes clinic</option>
+          <option value="credit">Clinic owes patient (credit)</option>
+          <option value="zero">Settled / zero balance</option>
+        </select>
+      </div>
+    </div>
+    <div class="balance-box">
+      <div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">Balance status</div><div class="balance-amount" id="balAmt">$0.00</div></div>
+      <div id="balBadge"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Last payment date</label><input type="date" id="f_lastPayment"></div>
+      <div class="form-group"><label>Last payment amount ($)</label><input type="number" id="f_lastPayAmt" placeholder="0.00" step="0.01"></div>
+    </div>
+    <div class="form-group"><label>Insurance coverage ($)</label><input type="number" id="f_insurance" placeholder="0.00" step="0.01"></div>
+    <div class="form-group"><label>Payment notes</label><textarea id="f_payNotes" rows="2" style="resize:vertical" placeholder="Payment plan, notes..."></textarea></div>
+  </div>
+
+  <div class="modal-actions">
+    <button class="btn btn-sm btn-danger" id="deleteBtn" onclick="deletePatient()" style="display:none">Delete patient</button>
+    <div style="display:flex;gap:8px;margin-left:auto">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Save</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const PATIENT_TYPES=[
+  {num:1,short:'Operative + Preventive',desc:'≥3 operative procedures AND preventive therapies or perio therapy/surgery'},
+  {num:2,short:'Implant restoration',desc:'Restoration of implants (undergraduate level)'},
+  {num:3,short:'Fixed prosthodontics',desc:'1–2 fixed prosthodontic units, with or without implants'},
+  {num:4,short:'Multi-discipline / 3+ FPD',desc:'≥4 clinical disciplines, or ≥3 fixed prosthodontic units, with or without implants'},
+  {num:5,short:'Removable partial denture',desc:'Removable partial dentures, with or without implants'},
+  {num:6,short:'Complete denture',desc:'Complete dentures, immediate dentures, or overdentures, with or without implants'},
+  {num:7,short:'Endo / Esthetics / Appliances',desc:'Endodontic treatment, indirect operative, esthetics, or appliances'},
+  {num:8,short:'Pediatric',desc:'Comprehensive pediatric patient treatment plans (undergraduate level)'},
+  {num:9,short:'Ortho guiding',desc:'Orthodontic guiding or interceptive treatment (undergraduate level)'}
+];
+const TASK_LABELS={preauth:'Preauthorization',labs:'Lab work needed',progress:'Progress note',axium:'Axium org.',referral:'Referral',insurance:'Insurance update',consent:'Consent form',xrays:'X-rays pending'};
+const STORAGE_KEY='patient_tracker_v1';
+
+function loadPatients(){
+  try{const d=localStorage.getItem(STORAGE_KEY);return d?JSON.parse(d):defaultPatients();}catch{return defaultPatients();}
+}
+function savePatients(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(patients));}catch(e){console.warn('Storage error',e);}
+}
+function defaultPatients(){return[
+  {id:1,firstName:'Carlos',lastName:'Rivera',dob:'1978-04-12',chartId:'A-10101',apptLeft:6,nextAppt:'2026-04-10',patientType:1,notes:'Follow up on cholesterol',
+   tasks:{preauth:true,labs:false,progress:true,axium:false,referral:false,insurance:false,consent:false,xrays:false},
+   customTasks:[{id:1,text:'Call specialist office',done:false},{id:2,text:'Print treatment summary',done:true}],
+   labName:'Quest Diagnostics',labDate:'2026-03-15',labType:'CBC, Lipid panel',labStatus:'received',labReturn:'',labNotes:'',
+   txItems:[{id:1,proc:'Crown #14',tooth:'14',fee:1200,status:'completed'},{id:2,proc:'Filling #18',tooth:'18',fee:250,status:'planned'},{id:3,proc:'Cleaning',tooth:'',fee:120,status:'pending'}],
+   balance:450,balanceType:'owes',lastPayment:'2026-03-01',lastPayAmt:200,insurance:800,payNotes:'Payment plan: $150/mo'},
+  {id:2,firstName:'Maria',lastName:'Torres',dob:'1990-09-22',chartId:'A-10102',apptLeft:2,nextAppt:'2026-04-08',patientType:3,notes:'Insurance renewal due',
+   tasks:{preauth:false,labs:true,progress:false,axium:true,referral:false,insurance:true,consent:false,xrays:false},
+   customTasks:[{id:1,text:'Schedule shade matching appointment',done:false}],
+   labName:'Avila Dental',labDate:'2026-03-28',labType:'Veneer upper anteriors',labStatus:'pending',labReturn:'2026-04-10',labNotes:'Shade A2, porcelain',
+   txItems:[{id:1,proc:'Veneer #8',tooth:'8',fee:950,status:'planned'},{id:2,proc:'Veneer #9',tooth:'9',fee:950,status:'planned'}],
+   balance:0,balanceType:'zero',lastPayment:'2026-03-20',lastPayAmt:1900,insurance:0,payNotes:''},
+  {id:3,firstName:'James',lastName:'Ortiz',dob:'1965-01-30',chartId:'A-10103',apptLeft:10,nextAppt:'2026-04-22',patientType:2,notes:'',
+   tasks:{preauth:false,labs:false,progress:false,axium:false,referral:false,insurance:false,consent:false,xrays:false},
+   customTasks:[],
+   labName:'EZCAD',labDate:'2026-04-01',labType:'Implant crown',labStatus:'pending',labReturn:'2026-04-18',labNotes:'Zirconia, shade BL2',
+   txItems:[{id:1,proc:'Implant #30',tooth:'30',fee:3500,status:'pending'},{id:2,proc:'Bone graft',tooth:'30',fee:800,status:'completed'}],
+   balance:1200,balanceType:'owes',lastPayment:'2026-02-15',lastPayAmt:500,insurance:2000,payNotes:''},
+  {id:4,firstName:'Ana',lastName:'Delgado',dob:'1983-07-05',chartId:'A-10104',apptLeft:1,nextAppt:'2026-04-07',patientType:7,notes:'Pre-auth expiring soon',
+   tasks:{preauth:true,labs:true,progress:true,axium:true,referral:true,insurance:false,consent:true,xrays:false},
+   customTasks:[{id:1,text:'Confirm mouthguard fit appointment',done:false},{id:2,text:'Request prior records from old clinic',done:false}],
+   labName:'Revolution',labDate:'2026-04-01',labType:'Night guard',labStatus:'action_needed',labReturn:'2026-04-05',labNotes:'Hard acrylic',
+   txItems:[{id:1,proc:'Night guard',tooth:'',fee:450,status:'planned'},{id:2,proc:'D4341 SRP UR',tooth:'',fee:300,status:'completed'},{id:3,proc:'D4341 SRP UL',tooth:'',fee:300,status:'planned'}],
+   balance:150,balanceType:'credit',lastPayment:'2026-03-28',lastPayAmt:600,insurance:400,payNotes:'Overpaid — credit on file'}
+];}
+
+let patients=loadPatients();
+let editingId=null,currentTab='patients',editingTxItems=[],selectedPType=null,editingCustomTasks=[];
+
+function tc(p){
+  return Object.values(p.tasks).filter(Boolean).length+(p.customTasks||[]).filter(t=>!t.done).length;
+}
+function fmt(n){return'$'+parseFloat(n||0).toFixed(2);}
+
+function apptBadge(n){
+  if(n===0)return'<span class="badge badge-danger">0 appts</span>';
+  if(n<=2)return`<span class="badge badge-warning">${n} appts</span>`;
+  return`<span class="badge badge-success">${n} appts</span>`;
+}
+function labBadge(s){
+  const m={pending:'badge-warning',received:'badge-success',reviewed:'badge-info',action_needed:'badge-danger'};
+  const l={pending:'Pending',received:'Received',reviewed:'Reviewed',action_needed:'Action needed'};
+  return s?`<span class="badge ${m[s]||'badge-neutral'}">${l[s]||s}</span>`:'';
+}
+function taskBadge(n){
+  if(n===0)return'<span class="badge badge-success">All clear</span>';
+  if(n>=3)return`<span class="badge badge-danger">${n} tasks</span>`;
+  return`<span class="badge badge-warning">${n} tasks</span>`;
+}
+function balBadge(p){
+  if(!p.balance||p.balanceType==='zero')return'<span class="badge badge-neutral">$0 settled</span>';
+  if(p.balanceType==='credit')return`<span class="badge badge-info">Credit ${fmt(p.balance)}</span>`;
+  if(p.balance>500)return`<span class="badge badge-danger">Owes ${fmt(p.balance)}</span>`;
+  return`<span class="badge badge-warning">Owes ${fmt(p.balance)}</span>`;
+}
+function ptBadge(n){return n?`<span class="badge badge-purple">Type ${n}</span>`:'';}
+function txSummary(items){
+  const total=items.reduce((s,i)=>s+parseFloat(i.fee||0),0);
+  const done=items.filter(i=>i.status==='completed').length;
+  return{total,done,rem:items.length-done};
+}
+
+function buildPTypeGrid(){
+  document.getElementById('ptypeGrid').innerHTML=PATIENT_TYPES.map(t=>`
+    <div class="ptype-card${selectedPType===t.num?' selected':''}" onclick="selectPType(${t.num})" id="pt_${t.num}">
+      <div class="ptype-num">Type ${t.num}</div>
+      <div class="ptype-name">${t.short}</div>
+      <div class="ptype-desc">${t.desc}</div>
+    </div>`).join('');
+}
+function selectPType(n){
+  selectedPType=(selectedPType===n)?null:n;
+  document.querySelectorAll('.ptype-card').forEach(c=>c.classList.remove('selected'));
+  if(selectedPType)document.getElementById('pt_'+selectedPType)?.classList.add('selected');
+}
+
+function renderCustomTasks(){
+  const list=document.getElementById('customTaskList');
+  if(!editingCustomTasks.length){
+    list.innerHTML='<div class="no-custom">No custom tasks yet</div>';return;
+  }
+  list.innerHTML=editingCustomTasks.map((t,i)=>`
+    <div class="custom-task-row">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleCustomTask(${i})">
+      <span class="custom-task-text${t.done?' done':''}">${t.text}</span>
+      <button class="custom-task-remove" onclick="removeCustomTask(${i})">✕</button>
+    </div>`).join('');
+}
+function addCustomTask(){
+  const inp=document.getElementById('customTaskInput');
+  const text=inp.value.trim();if(!text)return;
+  editingCustomTasks.push({id:Date.now(),text,done:false});
+  inp.value='';renderCustomTasks();
+}
+function toggleCustomTask(i){editingCustomTasks[i].done=!editingCustomTasks[i].done;renderCustomTasks();}
+function removeCustomTask(i){editingCustomTasks.splice(i,1);renderCustomTasks();}
+
+function updateStats(){
+  const total=patients.length;
+  const lowAppt=patients.filter(p=>p.apptLeft<=2).length;
+  const hasTasks=patients.filter(p=>tc(p)>0).length;
+  const balTotal=patients.filter(p=>p.balanceType==='owes').reduce((s,p)=>s+parseFloat(p.balance||0),0);
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-lbl">Patients</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--text-warning)">${lowAppt}</div><div class="stat-lbl">Low appts</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--text-danger)">${hasTasks}</div><div class="stat-lbl">Have tasks</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--text-danger)">$${Math.round(balTotal)}</div><div class="stat-lbl">Total AR</div></div>
+  `;
+}
+
+function filtered(){
+  const q=(document.getElementById('searchBox')?.value||'').toLowerCase();
+  return patients.filter(p=>`${p.firstName} ${p.lastName} ${p.chartId}`.toLowerCase().includes(q));
+}
+
+function render(){
+  updateStats();
+  const list=filtered();
+  const c=document.getElementById('mainContent');
+  if(!list.length){c.innerHTML='<div class="empty">No patients found</div>';return;}
+
+  if(currentTab==='patients'){
+    c.innerHTML=list.map(p=>{
+      const s=txSummary(p.txItems||[]);
+      return`<div class="card" onclick="openEdit(${p.id})">
+        <div class="card-header">
+          <div><div class="patient-name">${p.firstName} ${p.lastName}</div><div class="patient-sub">${p.chartId}${p.dob?' · DOB '+p.dob:''}</div></div>
+          <div class="inline-badges">${ptBadge(p.patientType)}${apptBadge(p.apptLeft)}${taskBadge(tc(p))}${balBadge(p)}</div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-meta">
+          ${p.patientType?`<span>Plan: <b>${PATIENT_TYPES.find(x=>x.num===p.patientType)?.short||''}</b></span>`:''}
+          <span>Next: <b>${p.nextAppt||'—'}</b></span>
+          ${p.labName?`<span>Lab: <b>${p.labName}</b> ${labBadge(p.labStatus)}</span>`:''}
+          ${s.total?`<span>Tx: <b>${fmt(s.total)}</b> · ${s.done}/${p.txItems.length} done</span>`:''}
+          ${p.notes?`<span style="font-style:italic;color:var(--text-tertiary)">${p.notes}</span>`:''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  else if(currentTab==='tasks'){
+    const w=list.filter(p=>tc(p)>0);
+    if(!w.length){c.innerHTML='<div class="empty">No pending tasks — all clear!</div>';return;}
+    c.innerHTML=w.map(p=>{
+      const stdP=Object.entries(p.tasks).filter(([,v])=>v).map(([k])=>k);
+      const custP=(p.customTasks||[]).filter(t=>!t.done);
+      return`<div class="card" onclick="openEdit(${p.id})">
+        <div class="card-header">
+          <div class="patient-name">${p.firstName} ${p.lastName} <span style="font-weight:400;font-size:12px;color:var(--text-secondary)">${p.chartId}</span> ${ptBadge(p.patientType)}</div>
+          ${taskBadge(stdP.length+custP.length)}
+        </div>
+        <div class="tasks-grid">
+          ${stdP.map(k=>`<div class="task-item"><div class="task-label">Clinic task</div><div class="task-value">${TASK_LABELS[k]}</div></div>`).join('')}
+          ${custP.map(t=>`<div class="task-item"><div class="task-label">Custom</div><div class="task-value">${t.text}</div></div>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  else if(currentTab==='labs'){
+    const w=list.filter(p=>p.labName);
+    if(!w.length){c.innerHTML='<div class="empty">No lab work on record</div>';return;}
+    c.innerHTML=w.map(p=>`<div class="card" onclick="openEdit(${p.id})">
+      <div class="card-header">
+        <div><div class="patient-name">${p.firstName} ${p.lastName} ${ptBadge(p.patientType)}</div><div class="patient-sub">${p.chartId}</div></div>
+        ${labBadge(p.labStatus)}
+      </div>
+      <div class="tasks-grid" style="margin-top:8px">
+        <div class="task-item"><div class="task-label">Lab</div><div class="task-value">${p.labName}</div></div>
+        <div class="task-item"><div class="task-label">Type</div><div class="task-value">${p.labType||'—'}</div></div>
+        <div class="task-item"><div class="task-label">Sent</div><div class="task-value">${p.labDate||'—'}</div></div>
+        <div class="task-item"><div class="task-label">Return</div><div class="task-value">${p.labReturn||'—'}</div></div>
+        <div class="task-item"><div class="task-label">Status</div><div class="task-value">${p.labStatus?p.labStatus.replace('_',' '):'—'}</div></div>
+        ${p.labNotes?`<div class="task-item" style="grid-column:span 2"><div class="task-label">Notes</div><div class="task-value">${p.labNotes}</div></div>`:''}
+      </div>
+    </div>`).join('');
+  }
+  else if(currentTab==='txplans'){
+    const w=list.filter(p=>(p.txItems||[]).length);
+    if(!w.length){c.innerHTML='<div class="empty">No treatment plans on file</div>';return;}
+    c.innerHTML=w.map(p=>{
+      const s=txSummary(p.txItems);
+      return`<div class="card" onclick="openEdit(${p.id})">
+        <div class="card-header">
+          <div><div class="patient-name">${p.firstName} ${p.lastName} ${ptBadge(p.patientType)}</div><div class="patient-sub">${p.chartId}</div></div>
+          <div class="inline-badges"><span class="badge badge-info">${fmt(s.total)}</span><span class="badge badge-${s.rem===0?'success':'warning'}">${s.done}/${p.txItems.length} done</span></div>
+        </div>
+        <table class="tx-table" style="margin-top:8px">
+          <thead><tr><th>Procedure</th><th>Tooth</th><th>Fee</th><th>Status</th></tr></thead>
+          <tbody>${p.txItems.map(i=>`<tr><td>${i.proc}</td><td>${i.tooth||'—'}</td><td>${fmt(i.fee)}</td><td class="tx-status-${i.status}">${i.status.charAt(0).toUpperCase()+i.status.slice(1)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }).join('');
+  }
+}
+
+function switchTab(tab,el){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');render();
+}
+function switchMTab(tab,el){
+  document.querySelectorAll('.modal-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.modal-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('ms_'+tab).classList.add('active');
+  if(tab==='txplan')renderTxTable();
+  if(tab==='balance')updateBalancePreview();
+  if(tab==='info')buildPTypeGrid();
+  if(tab==='tasks')renderCustomTasks();
+}
+
+function renderTxTable(){
+  document.getElementById('txBody').innerHTML=editingTxItems.map((it,idx)=>`<tr>
+    <td>${it.proc}</td><td>${it.tooth||'—'}</td><td>${fmt(it.fee)}</td>
+    <td class="tx-status-${it.status}">${it.status.charAt(0).toUpperCase()+it.status.slice(1)}</td>
+    <td><button class="btn btn-sm" onclick="removeTx(${idx})" style="padding:2px 8px;font-size:11px">✕</button></td>
+  </tr>`).join('');
+  const s=txSummary(editingTxItems);
+  document.getElementById('tx_total').textContent=fmt(s.total);
+  document.getElementById('tx_done').textContent=s.done;
+  document.getElementById('tx_remaining').textContent=s.rem;
+}
+function addTxItem(){
+  const proc=document.getElementById('tx_proc').value.trim();if(!proc)return;
+  editingTxItems.push({id:Date.now(),proc,tooth:document.getElementById('tx_tooth').value.trim(),fee:parseFloat(document.getElementById('tx_fee').value)||0,status:document.getElementById('tx_status').value});
+  document.getElementById('tx_proc').value='';document.getElementById('tx_tooth').value='';document.getElementById('tx_fee').value='';document.getElementById('tx_status').value='planned';
+  renderTxTable();
+}
+function removeTx(idx){editingTxItems.splice(idx,1);renderTxTable();}
+
+function updateBalancePreview(){
+  const amt=parseFloat(document.getElementById('f_balance').value)||0;
+  const type=document.getElementById('f_balanceType').value;
+  const el=document.getElementById('balAmt'),badge=document.getElementById('balBadge');
+  el.textContent=fmt(amt);
+  if(type==='owes'){el.className='balance-amount balance-danger';badge.innerHTML='<span class="badge badge-danger">Patient owes</span>';}
+  else if(type==='credit'){el.className='balance-amount balance-success';badge.innerHTML='<span class="badge badge-info">Credit on file</span>';}
+  else{el.className='balance-amount';badge.innerHTML='<span class="badge badge-neutral">Settled</span>';}
+}
+
+function clearForm(){
+  ['firstName','lastName','chartId','notes','labNotes','labType','labReturn','payNotes'].forEach(f=>document.getElementById('f_'+f).value='');
+  ['dob','nextAppt','labDate','lastPayment'].forEach(f=>document.getElementById('f_'+f).value='');
+  ['apptLeft','balance','lastPayAmt','insurance'].forEach(f=>document.getElementById('f_'+f).value=0);
+  document.getElementById('f_labName').value='';document.getElementById('f_labStatus').value='';document.getElementById('f_balanceType').value='owes';
+  Object.keys(TASK_LABELS).forEach(k=>document.getElementById('t_'+k).checked=false);
+}
+
+function openAdd(){
+  editingId=null;editingTxItems=[];selectedPType=null;editingCustomTasks=[];
+  document.getElementById('modalTitle').textContent='Add patient';
+  document.getElementById('deleteBtn').style.display='none';
+  clearForm();
+  switchMTab('info',document.querySelector('.modal-tab'));
+  buildPTypeGrid();
+  document.getElementById('patientModal').classList.add('open');
+}
+
+function openEdit(id){
+  const p=patients.find(x=>x.id===id);if(!p)return;
+  editingId=id;editingTxItems=JSON.parse(JSON.stringify(p.txItems||[]));
+  selectedPType=p.patientType||null;editingCustomTasks=JSON.parse(JSON.stringify(p.customTasks||[]));
+  document.getElementById('modalTitle').textContent=`${p.firstName} ${p.lastName}`;
+  document.getElementById('deleteBtn').style.display='';
+  document.getElementById('f_firstName').value=p.firstName;
+  document.getElementById('f_lastName').value=p.lastName;
+  document.getElementById('f_dob').value=p.dob;
+  document.getElementById('f_chartId').value=p.chartId;
+  document.getElementById('f_apptLeft').value=p.apptLeft;
+  document.getElementById('f_nextAppt').value=p.nextAppt||'';
+  document.getElementById('f_notes').value=p.notes||'';
+  document.getElementById('f_labName').value=p.labName||'';
+  document.getElementById('f_labDate').value=p.labDate||'';
+  document.getElementById('f_labType').value=p.labType||'';
+  document.getElementById('f_labStatus').value=p.labStatus||'';
+  document.getElementById('f_labReturn').value=p.labReturn||'';
+  document.getElementById('f_labNotes').value=p.labNotes||'';
+  document.getElementById('f_balance').value=p.balance||0;
+  document.getElementById('f_balanceType').value=p.balanceType||'owes';
+  document.getElementById('f_lastPayment').value=p.lastPayment||'';
+  document.getElementById('f_lastPayAmt').value=p.lastPayAmt||0;
+  document.getElementById('f_insurance').value=p.insurance||0;
+  document.getElementById('f_payNotes').value=p.payNotes||'';
+  Object.keys(TASK_LABELS).forEach(k=>document.getElementById('t_'+k).checked=!!(p.tasks||{})[k]);
+  switchMTab('info',document.querySelector('.modal-tab'));
+  buildPTypeGrid();
+  document.getElementById('patientModal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('patientModal').classList.remove('open');}
+
+function savePatient(){
+  const fn=document.getElementById('f_firstName').value.trim();
+  const ln=document.getElementById('f_lastName').value.trim();
+  if(!fn||!ln){alert('Name is required');return;}
+  const data={firstName:fn,lastName:ln,dob:document.getElementById('f_dob').value,chartId:document.getElementById('f_chartId').value.trim(),apptLeft:parseInt(document.getElementById('f_apptLeft').value)||0,nextAppt:document.getElementById('f_nextAppt').value,notes:document.getElementById('f_notes').value.trim(),patientType:selectedPType,tasks:{},customTasks:JSON.parse(JSON.stringify(editingCustomTasks)),labName:document.getElementById('f_labName').value,labDate:document.getElementById('f_labDate').value,labType:document.getElementById('f_labType').value.trim(),labStatus:document.getElementById('f_labStatus').value,labReturn:document.getElementById('f_labReturn').value,labNotes:document.getElementById('f_labNotes').value.trim(),txItems:JSON.parse(JSON.stringify(editingTxItems)),balance:parseFloat(document.getElementById('f_balance').value)||0,balanceType:document.getElementById('f_balanceType').value,lastPayment:document.getElementById('f_lastPayment').value,lastPayAmt:parseFloat(document.getElementById('f_lastPayAmt').value)||0,insurance:parseFloat(document.getElementById('f_insurance').value)||0,payNotes:document.getElementById('f_payNotes').value.trim()};
+  Object.keys(TASK_LABELS).forEach(k=>data.tasks[k]=document.getElementById('t_'+k).checked);
+  if(editingId){const i=patients.findIndex(p=>p.id===editingId);patients[i]={...patients[i],...data};}
+  else{data.id=Date.now();patients.push(data);}
+  savePatients();closeModal();render();
+}
+
+function deletePatient(){
+  if(!confirm('Delete this patient? This cannot be undone.'))return;
+  patients=patients.filter(p=>p.id!==editingId);
+  savePatients();closeModal();render();
+}
+
+document.getElementById('patientModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+render();
+</script>
+</div></div>
+<script>
+(function(){
+  var PWD='Rosalia33!';
+  var SK='pt_auth';
+  function checkPassword(){
+    var val=document.getElementById('lockInput').value;
+    if(val===PWD){
+      sessionStorage.setItem(SK,'1');
+      document.getElementById('lockScreen').style.display='none';
+      document.getElementById('appWrapper').style.display='block';
+      document.getElementById('lockError').textContent='';
+    } else {
+      document.getElementById('lockError').textContent='Incorrect password. Please try again.';
+      document.getElementById('lockInput').value='';
+      document.getElementById('lockInput').focus();
+    }
+  }
+  window.checkPassword=checkPassword;
+  if(sessionStorage.getItem(SK)==='1'){
+    document.getElementById('lockScreen').style.display='none';
+    document.getElementById('appWrapper').style.display='block';
+  }
+})();
+</script>
+</body>
+</html>
